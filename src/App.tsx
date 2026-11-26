@@ -46,6 +46,7 @@ function WorkspaceApp() {
   const [staffProfiles, setStaffProfiles] = useState<StaffProfile[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [seeding, setSeeding] = useState(false);
 
   const [noticePrefill, setNoticePrefill] = useState<{
@@ -55,28 +56,59 @@ function WorkspaceApp() {
   }>({});
 
   const loadAll = useCallback(async () => {
-    const sess = await fetchSession();
-    setSession(sess);
-    if (!sess.locked) {
-      const data = await fetchWorkspace();
-      setOrganizations(data.organizations);
-      setMembers(data.members);
-      setSettlements(data.settlements);
-      setMeetings(data.meetings);
-      setStaffProfiles(data.staffProfiles);
-      setAuditLogs(data.auditLogs);
+    setLoadError('');
+    try {
+      const sess = await fetchSession();
+      setSession(sess);
+      if (!sess.locked) {
+        const data = await fetchWorkspace();
+        setOrganizations(data.organizations);
+        setMembers(data.members);
+        setSettlements(data.settlements);
+        setMeetings(data.meetings);
+        setStaffProfiles(data.staffProfiles);
+        setAuditLogs(data.auditLogs);
+      }
+    } catch (err) {
+      setLoadError(
+        err instanceof Error ? err.message : '시스템 초기화 중 일시적인 오류가 발생했습니다.',
+      );
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }, []);
 
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
 
-  if (loading || !session) {
+  if (loading) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="text-sm text-slate-500">다정동 직능단체 관리 시스템을 불러오는 중...</div>
+      </div>
+    );
+  }
+
+  if (loadError || !session) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+          <h2 className="text-base font-bold text-slate-900">시스템 연결을 확인할 수 없습니다</h2>
+          <p className="text-xs text-slate-600 leading-relaxed">
+            {loadError || '초기 세션 정보를 불러오지 못했습니다. 다시 시도해 주세요.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true);
+              void loadAll();
+            }}
+            className="min-h-[44px] px-4 py-2 rounded-lg bg-blue-900 hover:bg-blue-800 text-white text-xs font-semibold cursor-pointer"
+          >
+            다시 불러오기
+          </button>
+        </div>
       </div>
     );
   }
