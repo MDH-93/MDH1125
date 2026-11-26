@@ -1,0 +1,177 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized system administrator record for RBAC verification.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "grantedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedBy", "createdAt"]
+    },
+    "StaffProfile": {
+      "title": "StaffProfile",
+      "description": "Civil servant staff profile and RBAC role assignment.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "department": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "role": { "type": "string", "enum": ["admin", "staff", "viewer"] },
+        "approved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "department", "role", "approved", "createdAt", "updatedAt"]
+    },
+    "Organization": {
+      "title": "Organization",
+      "description": "Civic functional organization registered in Dajeong-dong, Sejong City.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "category": { "type": "string", "enum": ["통장협의회", "주민자치회", "지역사회보장협의체", "새마을협의회", "새마을부녀회", "바르게살기위원회", "체육회", "자율방재단", "기타직능단체"] },
+        "allowanceType": { "type": "string", "enum": ["TONGJANG", "MEETING_ONLY", "NONE"] },
+        "chairName": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "meetingCycle": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "category", "allowanceType", "chairName", "meetingCycle", "description", "createdAt", "updatedAt"]
+    },
+    "Member": {
+      "title": "Member",
+      "description": "Non-PII operational roster entry for an organization member.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "orgCategory": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "roleTitle": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "zoneCode": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "termStart": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "termEnd": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "status": { "type": "string", "enum": ["active", "dismissed", "expired"] },
+        "dedupKey": { "type": "string", "minLength": 8, "maxLength": 128 },
+        "alertSent30d": { "type": "boolean" },
+        "note": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "orgId", "orgName", "orgCategory", "name", "roleTitle", "zoneCode", "termStart", "termEnd", "status", "dedupKey", "alertSent30d", "note", "createdAt", "updatedAt"]
+    },
+    "MemberPii": {
+      "title": "MemberPii",
+      "description": "Strictly isolated encrypted PII sub-document (phone, address, bank account, birthDate).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "phoneMasked": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "phoneEncrypted": { "type": "string", "minLength": 0, "maxLength": 512 },
+        "addressMasked": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "addressEncrypted": { "type": "string", "minLength": 0, "maxLength": 512 },
+        "bankName": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "bankAccountMasked": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "bankAccountEncrypted": { "type": "string", "minLength": 0, "maxLength": 512 },
+        "birthDate": { "type": "string", "minLength": 0, "maxLength": 10 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "phoneMasked", "phoneEncrypted", "addressMasked", "addressEncrypted", "bankName", "bankAccountMasked", "bankAccountEncrypted", "birthDate", "updatedAt"]
+    },
+    "AllowanceSettlement": {
+      "title": "AllowanceSettlement",
+      "description": "Monthly allowance calculation & confirmation record for eligible organizations.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "month": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$", "maxLength": 7 },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "allowanceType": { "type": "string", "enum": ["TONGJANG", "MEETING_ONLY"] },
+        "totalAmount": { "type": "number" },
+        "memberCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "confirmed"] },
+        "items": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "month", "orgId", "orgName", "allowanceType", "totalAmount", "memberCount", "status", "items", "createdAt", "updatedAt"]
+    },
+    "MeetingNotice": {
+      "title": "MeetingNotice",
+      "description": "Standardized official document and SMS notice generated for meetings or term expirations.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "noticeType": { "type": "string", "enum": ["정기회의", "임시회의", "지역행사", "임기만료안내"] },
+        "docNumber": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "meetingDateTime": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "agenda": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "officialDocText": { "type": "string", "minLength": 10, "maxLength": 4000 },
+        "smsText": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "orgId", "orgName", "noticeType", "docNumber", "title", "meetingDateTime", "location", "agenda", "officialDocText", "smsText", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable security audit log for PII unmasking, RBAC updates, and allowance confirmation.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "action": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "targetSummary": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "actorEmail", "action", "targetSummary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "System administrator registry."
+    },
+    "/staffProfiles/{staffUid}": {
+      "schema": { "$ref": "#/entities/StaffProfile" },
+      "description": "Staff user profile and RBAC role record."
+    },
+    "/organizations/{orgId}": {
+      "schema": { "$ref": "#/entities/Organization" },
+      "description": "Dajeong-dong civic organizations."
+    },
+    "/members/{memberId}": {
+      "schema": { "$ref": "#/entities/Member" },
+      "description": "Non-PII organization member roster."
+    },
+    "/members/{memberId}/pii/{piiDocId}": {
+      "schema": { "$ref": "#/entities/MemberPii" },
+      "description": "Strictly isolated encrypted PII subcollection."
+    },
+    "/allowanceSettlements/{settlementId}": {
+      "schema": { "$ref": "#/entities/AllowanceSettlement" },
+      "description": "Monthly allowance settlement statements."
+    },
+    "/meetings/{meetingId}": {
+      "schema": { "$ref": "#/entities/MeetingNotice" },
+      "description": "Generated official notices and SMS records."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable security audit trail."
+    }
+  }
+}

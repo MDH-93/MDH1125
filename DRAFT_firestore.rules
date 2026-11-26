@@ -1,0 +1,333 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 4.1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Pillar 3: Global Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() && request.auth.token.email == 'daheemin93@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isViewerRestricted() {
+      return exists(/databases/$(database)/documents/staffProfiles/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/staffProfiles/$(request.auth.uid)).data.role == 'viewer';
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    // --- Validation Blueprints (Pillar 2: Anti-Update-Gap) ---
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'grantedBy', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'grantedBy', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        isValidId(data.grantedBy) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidStaffProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'department', 'role', 'approved', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'department', 'role', 'approved', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+        data.department is string && data.department.size() >= 1 && data.department.size() <= 80 &&
+        data.role in ['admin', 'staff', 'viewer'] &&
+        data.approved is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrganization(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'category', 'allowanceType', 'chairName', 'meetingCycle', 'description', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'name', 'category', 'allowanceType', 'chairName', 'meetingCycle', 'description', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        data.category in ['통장협의회', '주민자치회', '지역사회보장협의체', '새마을협의회', '새마을부녀회', '바르게살기위원회', '체육회', '자율방재단', '기타직능단체'] &&
+        data.allowanceType in ['TONGJANG', 'MEETING_ONLY', 'NONE'] &&
+        data.chairName is string && data.chairName.size() <= 40 &&
+        data.meetingCycle is string && data.meetingCycle.size() >= 1 && data.meetingCycle.size() <= 60 &&
+        data.description is string && data.description.size() <= 300 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMember(data) {
+      return data.keys().hasAll(['ownerId', 'orgId', 'orgName', 'orgCategory', 'name', 'roleTitle', 'zoneCode', 'termStart', 'termEnd', 'status', 'dedupKey', 'alertSent30d', 'note', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'orgId', 'orgName', 'orgCategory', 'name', 'roleTitle', 'zoneCode', 'termStart', 'termEnd', 'status', 'dedupKey', 'alertSent30d', 'note', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.orgId) &&
+        data.orgName is string && data.orgName.size() >= 2 && data.orgName.size() <= 80 &&
+        data.orgCategory is string && data.orgCategory.size() >= 2 && data.orgCategory.size() <= 40 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+        data.roleTitle is string && data.roleTitle.size() >= 1 && data.roleTitle.size() <= 40 &&
+        data.zoneCode is string && data.zoneCode.size() <= 30 &&
+        isValidDateStr(data.termStart) &&
+        isValidDateStr(data.termEnd) &&
+        data.status in ['active', 'dismissed', 'expired'] &&
+        data.dedupKey is string && data.dedupKey.size() >= 8 && data.dedupKey.size() <= 128 &&
+        data.alertSent30d is bool &&
+        data.note is string && data.note.size() <= 300 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMemberPii(data) {
+      return data.keys().hasAll(['ownerId', 'phoneMasked', 'phoneEncrypted', 'addressMasked', 'addressEncrypted', 'bankName', 'bankAccountMasked', 'bankAccountEncrypted', 'birthDate', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'phoneMasked', 'phoneEncrypted', 'addressMasked', 'addressEncrypted', 'bankName', 'bankAccountMasked', 'bankAccountEncrypted', 'birthDate', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        data.phoneMasked is string && data.phoneMasked.size() <= 30 &&
+        data.phoneEncrypted is string && data.phoneEncrypted.size() <= 512 &&
+        data.addressMasked is string && data.addressMasked.size() <= 120 &&
+        data.addressEncrypted is string && data.addressEncrypted.size() <= 512 &&
+        data.bankName is string && data.bankName.size() <= 40 &&
+        data.bankAccountMasked is string && data.bankAccountMasked.size() <= 40 &&
+        data.bankAccountEncrypted is string && data.bankAccountEncrypted.size() <= 512 &&
+        data.birthDate is string && data.birthDate.size() <= 10 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSettlementItem(item) {
+      return item is map &&
+        item.keys().hasAll(['memberId', 'memberName', 'roleTitle', 'activeDays', 'totalDaysInMonth', 'baseAllowance', 'meetingCount', 'meetingAllowance', 'totalAllowance']) &&
+        item.keys().hasOnly(['memberId', 'memberName', 'roleTitle', 'activeDays', 'totalDaysInMonth', 'baseAllowance', 'meetingCount', 'meetingAllowance', 'totalAllowance']) &&
+        isValidId(item.memberId) &&
+        item.memberName is string && item.memberName.size() <= 40 &&
+        item.roleTitle is string && item.roleTitle.size() <= 40 &&
+        item.activeDays is number && item.activeDays >= 0 && item.activeDays <= 31 &&
+        item.totalDaysInMonth is number && item.totalDaysInMonth >= 28 && item.totalDaysInMonth <= 31 &&
+        item.baseAllowance is number && item.baseAllowance >= 0 && item.baseAllowance <= 400000 &&
+        item.meetingCount is number && item.meetingCount >= 0 && item.meetingCount <= 31 &&
+        item.meetingAllowance is number && item.meetingAllowance >= 0 &&
+        item.totalAllowance is number && item.totalAllowance >= 0;
+    }
+
+    function isValidAllowanceSettlement(data) {
+      return data.keys().hasAll(['ownerId', 'month', 'orgId', 'orgName', 'allowanceType', 'totalAmount', 'memberCount', 'status', 'items', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'month', 'orgId', 'orgName', 'allowanceType', 'totalAmount', 'memberCount', 'status', 'items', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        data.month is string && data.month.size() == 7 && data.month.matches('^[0-9]{4}-[0-9]{2}$') &&
+        isValidId(data.orgId) &&
+        data.orgName is string && data.orgName.size() >= 2 && data.orgName.size() <= 80 &&
+        data.allowanceType in ['TONGJANG', 'MEETING_ONLY'] &&
+        data.totalAmount is number && data.totalAmount >= 0 &&
+        data.memberCount is number && data.memberCount >= 0 && data.memberCount <= 60 &&
+        data.status in ['draft', 'confirmed'] &&
+        data.items is list && data.items.size() <= 60 &&
+        (data.items.size() == 0 || isValidSettlementItem(data.items[0])) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMeetingNotice(data) {
+      return data.keys().hasAll(['ownerId', 'orgId', 'orgName', 'noticeType', 'docNumber', 'title', 'meetingDateTime', 'location', 'agenda', 'officialDocText', 'smsText', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'orgId', 'orgName', 'noticeType', 'docNumber', 'title', 'meetingDateTime', 'location', 'agenda', 'officialDocText', 'smsText', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.orgId) &&
+        data.orgName is string && data.orgName.size() >= 2 && data.orgName.size() <= 80 &&
+        data.noticeType in ['정기회의', '임시회의', '지역행사', '임기만료안내'] &&
+        data.docNumber is string && data.docNumber.size() >= 2 && data.docNumber.size() <= 40 &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+        data.meetingDateTime is string && data.meetingDateTime.size() >= 2 && data.meetingDateTime.size() <= 60 &&
+        data.location is string && data.location.size() >= 2 && data.location.size() <= 120 &&
+        data.agenda is string && data.agenda.size() >= 1 && data.agenda.size() <= 600 &&
+        data.officialDocText is string && data.officialDocText.size() >= 10 && data.officialDocText.size() <= 4000 &&
+        data.smsText is string && data.smsText.size() >= 5 && data.smsText.size() <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['ownerId', 'actorEmail', 'action', 'targetSummary', 'createdAt']) &&
+        data.keys().hasOnly(['ownerId', 'actorEmail', 'action', 'targetSummary', 'createdAt']) &&
+        isValidId(data.ownerId) &&
+        data.actorEmail is string && data.actorEmail.size() >= 3 && data.actorEmail.size() <= 160 &&
+        data.action is string && data.action.size() >= 2 && data.action.size() <= 60 &&
+        data.targetSummary is string && data.targetSummary.size() >= 2 && data.targetSummary.size() <= 200 &&
+        data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isAdmin() && isValidId(adminUid) && isValidAdminUser(incoming()) && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isBootstrappedAdmin() && isValidId(adminUid);
+    }
+
+    match /staffProfiles/{staffUid} {
+      allow get: if isSignedIn() && isValidId(staffUid) && (request.auth.uid == staffUid || isAdmin());
+      allow list: if isSignedIn() && (existing().uid == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isSignedIn() && isValidId(staffUid) && isValidStaffProfile(incoming()) &&
+        incoming().uid == staffUid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (request.auth.uid == staffUid && incoming().role == 'viewer' && incoming().approved == true)
+        );
+      allow update: if isSignedIn() && isValidId(staffUid) && isValidStaffProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (request.auth.uid == staffUid &&
+            incoming().role == existing().role &&
+            incoming().approved == existing().approved &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'department', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(staffUid);
+    }
+
+    match /organizations/{orgId} {
+      allow get: if isSignedIn() && isValidId(orgId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isSignedIn() && isValidId(orgId) && isValidOrganization(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        !isViewerRestricted();
+      allow update: if isSignedIn() && isValidId(orgId) && isValidOrganization(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (existing().ownerId == request.auth.uid && !isViewerRestricted() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'allowanceType', 'chairName', 'meetingCycle', 'description', 'updatedAt']))
+        );
+      allow delete: if isSignedIn() && isValidId(orgId) && (existing().ownerId == request.auth.uid || isAdmin()) && !isViewerRestricted();
+    }
+
+    match /members/{memberId} {
+      allow get: if isSignedIn() && isValidId(memberId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isSignedIn() && isValidId(memberId) && isValidMember(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        !isViewerRestricted() &&
+        exists(/databases/$(database)/documents/organizations/$(incoming().orgId)) &&
+        get(/databases/$(database)/documents/organizations/$(incoming().orgId)).data.ownerId == request.auth.uid;
+      allow update: if isSignedIn() && isValidId(memberId) && isValidMember(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (existing().ownerId == request.auth.uid && !isViewerRestricted() && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['roleTitle', 'zoneCode', 'termStart', 'termEnd', 'status', 'alertSent30d', 'note', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['alertSent30d', 'updatedAt'])
+          ))
+        );
+      allow delete: if isSignedIn() && isValidId(memberId) && (existing().ownerId == request.auth.uid || isAdmin()) && !isViewerRestricted();
+
+      // Pillar 6 & 1: Strictly Isolated PII Subcollection with Master Gate
+      match /pii/{piiDocId} {
+        allow get: if isSignedIn() && isValidId(memberId) && isValidId(piiDocId) && (
+          isAdmin() ||
+          (existing().ownerId == request.auth.uid && !isViewerRestricted())
+        );
+        allow list: if false;
+        allow create: if isSignedIn() && isValidId(memberId) && isValidId(piiDocId) && isValidMemberPii(incoming()) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          !isViewerRestricted() &&
+          exists(/databases/$(database)/documents/members/$(memberId)) &&
+          get(/databases/$(database)/documents/members/$(memberId)).data.ownerId == request.auth.uid;
+        allow update: if isSignedIn() && isValidId(memberId) && isValidId(piiDocId) && isValidMemberPii(incoming()) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/members/$(memberId)) && (
+            isAdmin() ||
+            (existing().ownerId == request.auth.uid && !isViewerRestricted() &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['phoneMasked', 'phoneEncrypted', 'addressMasked', 'addressEncrypted', 'bankName', 'bankAccountMasked', 'bankAccountEncrypted', 'birthDate', 'updatedAt']))
+          );
+        allow delete: if isSignedIn() && isValidId(memberId) && isValidId(piiDocId) && (existing().ownerId == request.auth.uid || isAdmin()) && !isViewerRestricted();
+      }
+    }
+
+    match /allowanceSettlements/{settlementId} {
+      allow get: if isSignedIn() && isValidId(settlementId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isSignedIn() && isValidId(settlementId) && isValidAllowanceSettlement(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        !isViewerRestricted() &&
+        exists(/databases/$(database)/documents/organizations/$(incoming().orgId)) &&
+        get(/databases/$(database)/documents/organizations/$(incoming().orgId)).data.ownerId == request.auth.uid &&
+        get(/databases/$(database)/documents/organizations/$(incoming().orgId)).data.allowanceType == incoming().allowanceType;
+      allow update: if isSignedIn() && isValidId(settlementId) && isValidAllowanceSettlement(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (existing().ownerId == request.auth.uid &&
+            !isViewerRestricted() &&
+            existing().status != 'confirmed' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['totalAmount', 'memberCount', 'status', 'items', 'updatedAt']))
+        );
+      allow delete: if isSignedIn() && isValidId(settlementId) && (
+        isAdmin() ||
+        (existing().ownerId == request.auth.uid && !isViewerRestricted() && existing().status != 'confirmed')
+      );
+    }
+
+    match /meetings/{meetingId} {
+      allow get: if isSignedIn() && isValidId(meetingId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isSignedIn() && isValidId(meetingId) && isValidMeetingNotice(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        !isViewerRestricted() &&
+        exists(/databases/$(database)/documents/organizations/$(incoming().orgId));
+      allow update: if isSignedIn() && isValidId(meetingId) && isValidMeetingNotice(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (existing().ownerId == request.auth.uid && !isViewerRestricted() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['noticeType', 'docNumber', 'title', 'meetingDateTime', 'location', 'agenda', 'officialDocText', 'smsText', 'updatedAt']))
+        );
+      allow delete: if isSignedIn() && isValidId(meetingId) && (existing().ownerId == request.auth.uid || isAdmin()) && !isViewerRestricted();
+    }
+
+    match /auditLogs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isSignedIn() && isValidId(logId) && isValidAuditLog(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().actorEmail == request.auth.token.email &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

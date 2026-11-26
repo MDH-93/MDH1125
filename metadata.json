@@ -1,0 +1,6 @@
+{
+  "name": "세종시 다정동 직능단체 통합 관리 시스템",
+  "description": "세종특별자치시 다정동 행정복지센터 직능단체 명단 관리, 임기 만료 30일 전 알림, 수당 정산, 중복가입 확인 및 공문·문자 자동 작성 시스템",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
