@@ -3,7 +3,6 @@ import type { NoticeType } from '../types/domain';
 export interface NoticeDraftInput {
   orgName: string;
   noticeType: NoticeType;
-  docNumber: string;
   title: string;
   meetingDateTime: string;
   location: string;
@@ -76,7 +75,6 @@ ${closingLine}
             세 종 특 별 자 치 시  다 정 동 장  (직인생략)
 
 ────────────────────────────────────────────────────────────
-문서번호 : ${input.docNumber || '다정동-2026-001'}
 담당자 : ${input.contactName || '직능단체 담당 주무관'}  연락처 : ${input.contactPhone || '044-301-6814'}
 주소 : (30126) 세종특별자치시 다정중앙로 20, 다정동 행정복지센터`;
 }

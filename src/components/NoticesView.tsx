@@ -31,7 +31,6 @@ export function NoticesView({
 
   const [orgId, setOrgId] = useState(defaultOrg?.id ?? '');
   const [noticeType, setNoticeType] = useState<NoticeType>(initialNoticeType ?? '정기회의');
-  const [docNumber, setDocNumber] = useState(() => `다정동-${new Date().getFullYear()}-042`);
   const [title, setTitle] = useState(() =>
     initialSubjectHint
       ? `${defaultOrg?.name ?? '직능단체'} ${initialSubjectHint} 안내`
@@ -65,7 +64,6 @@ export function NoticesView({
       generateOfficialDocument({
         orgName: selectedOrg?.name ?? '다정동 직능단체',
         noticeType,
-        docNumber,
         title,
         meetingDateTime,
         location,
@@ -73,7 +71,7 @@ export function NoticesView({
         contactName,
         contactPhone,
       }),
-    [selectedOrg, noticeType, docNumber, title, meetingDateTime, location, agenda, contactName, contactPhone],
+    [selectedOrg, noticeType, title, meetingDateTime, location, agenda, contactName, contactPhone],
   );
 
   const smsText = useMemo(
@@ -81,7 +79,6 @@ export function NoticesView({
       generateSmsMessage({
         orgName: selectedOrg?.name ?? '다정동 직능단체',
         noticeType,
-        docNumber,
         title,
         meetingDateTime,
         location,
@@ -89,7 +86,7 @@ export function NoticesView({
         contactName,
         contactPhone,
       }),
-    [selectedOrg, noticeType, docNumber, title, meetingDateTime, location, agenda, contactName, contactPhone],
+    [selectedOrg, noticeType, title, meetingDateTime, location, agenda, contactName, contactPhone],
   );
 
   const smsBytes = getUtf8ByteLength(smsText);
@@ -108,7 +105,6 @@ export function NoticesView({
       await saveMeetingNotice({
         orgId: selectedOrg.id,
         noticeType,
-        docNumber,
         title,
         meetingDateTime,
         location,
@@ -192,25 +188,14 @@ export function NoticesView({
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">일시</label>
-                <input
-                  type="datetime-local"
-                  value={meetingDateTime}
-                  onChange={(e) => setMeetingDateTime(e.target.value)}
-                  className="w-full min-h-[44px] px-3 py-2 border border-slate-300 rounded-lg font-mono-num text-xs"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">문서번호</label>
-                <input
-                  type="text"
-                  value={docNumber}
-                  onChange={(e) => setDocNumber(e.target.value)}
-                  className="w-full min-h-[44px] px-3 py-2 border border-slate-300 rounded-lg font-mono-num text-xs"
-                />
-              </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">일시</label>
+              <input
+                type="datetime-local"
+                value={meetingDateTime}
+                onChange={(e) => setMeetingDateTime(e.target.value)}
+                className="w-full min-h-[44px] px-3 py-2 border border-slate-300 rounded-lg font-mono-num text-xs"
+              />
             </div>
 
             <div>
@@ -382,8 +367,7 @@ export function NoticesView({
                 <div className="min-w-0">
                   <div className="font-semibold text-slate-900 truncate">{m.title}</div>
                   <div className="text-xs text-slate-500 mt-0.5">
-                    {m.orgName} · {m.noticeType} · {m.location} ·{' '}
-                    <span className="font-mono-num">{m.docNumber}</span>
+                    {m.orgName} · {m.noticeType} · {m.location}
                   </div>
                 </div>
                 <button
@@ -391,7 +375,6 @@ export function NoticesView({
                   onClick={() => {
                     setOrgId(m.orgId);
                     setNoticeType(m.noticeType);
-                    setDocNumber(m.docNumber);
                     setTitle(m.title);
                     setMeetingDateTime(m.meetingDateTime);
                     setLocation(m.location);

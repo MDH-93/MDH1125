@@ -274,7 +274,7 @@ export function saveAllowanceSettlement(input: {
 export function saveMeetingNotice(input: {
   orgId: string;
   noticeType: NoticeType;
-  docNumber: string;
+  docNumber?: string;
   title: string;
   meetingDateTime: string;
   location: string;

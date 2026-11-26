@@ -127,7 +127,7 @@ export interface MeetingNotice {
   orgId: string;
   orgName: string;
   noticeType: NoticeType;
-  docNumber: string;
+  docNumber?: string;
   title: string;
   meetingDateTime: string;
   location: string;

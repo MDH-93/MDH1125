@@ -164,12 +164,12 @@ function WorkspaceApp() {
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
       {/* Desktop Top Bar (3-zone contract) */}
-      <header className="hidden md:block sticky top-0 z-30 bg-sky-200/95 backdrop-blur-md border-b border-sky-300 no-print">
+      <header className="hidden md:block sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 no-print">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-8">
           <button
             type="button"
             onClick={() => setSection('overview')}
-            className="text-base font-bold tracking-tight text-sky-950 whitespace-nowrap shrink-0 cursor-pointer"
+            className="text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
           >
             다정동 직능단체 관리
           </button>
@@ -182,8 +182,8 @@ function WorkspaceApp() {
                 onClick={() => setSection(item.key)}
                 className={`py-1.5 whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
                   section === item.key
-                    ? 'border-sky-900 text-sky-950 font-semibold'
-                    : 'border-transparent text-sky-900/80 hover:text-sky-950'
+                    ? 'border-blue-900 text-blue-900 font-semibold'
+                    : 'border-transparent text-slate-600 hover:text-slate-900'
                 }`}
               >
                 {item.label}
@@ -194,7 +194,7 @@ function WorkspaceApp() {
           <button
             type="button"
             onClick={handleHeaderAction}
-            className="min-h-[40px] px-3.5 py-2 rounded-lg border border-sky-300 bg-white/90 hover:bg-white text-xs font-medium text-sky-950 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            className="min-h-[40px] px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
           >
             {session.pinEnabled ? <Lock className="w-3.5 h-3.5" /> : <ShieldCheck className="w-3.5 h-3.5" />}
             {session.pinEnabled ? '화면 잠금' : `권한: ${session.role.toUpperCase()}`}
@@ -203,11 +203,11 @@ function WorkspaceApp() {
       </header>
 
       {/* Mobile Compact Top Header (<=48px, keeping total sticky <=15%) */}
-      <header className="md:hidden sticky top-0 z-30 h-12 bg-sky-200/95 backdrop-blur-md border-b border-sky-300 px-4 flex items-center justify-between no-print">
+      <header className="md:hidden sticky top-0 z-30 h-12 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 flex items-center justify-between no-print">
         <button
           type="button"
           onClick={() => setSection('overview')}
-          className="text-sm font-bold text-sky-950 truncate"
+          className="text-sm font-bold text-slate-900 truncate"
         >
           다정동 직능단체 관리
         </button>
@@ -218,7 +218,7 @@ function WorkspaceApp() {
             onClick={() => setSection('security')}
             aria-label="보안 및 권한"
             className={`min-h-[44px] px-2.5 inline-flex items-center gap-1 text-xs font-medium ${
-              section === 'security' ? 'text-sky-950 font-semibold' : 'text-sky-900'
+              section === 'security' ? 'text-blue-900 font-semibold' : 'text-slate-600'
             }`}
           >
             <ShieldCheck className="w-4 h-4" />
@@ -229,7 +229,7 @@ function WorkspaceApp() {
               type="button"
               onClick={handleHeaderAction}
               aria-label="화면 잠금"
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center text-sky-900"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-600"
             >
               <Lock className="w-4 h-4" />
             </button>

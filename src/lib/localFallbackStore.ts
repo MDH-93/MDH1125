@@ -1022,7 +1022,7 @@ export async function localSaveAllowanceSettlement(input: {
 export async function localSaveMeetingNotice(input: {
   orgId: string;
   noticeType: NoticeType;
-  docNumber: string;
+  docNumber?: string;
   title: string;
   meetingDateTime: string;
   location: string;
@@ -1041,7 +1041,7 @@ export async function localSaveMeetingNotice(input: {
     orgId: org.id,
     orgName: org.name,
     noticeType: input.noticeType,
-    docNumber: input.docNumber.slice(0, 40),
+    docNumber: (input.docNumber ?? '').slice(0, 40),
     title: input.title.slice(0, 120),
     meetingDateTime: input.meetingDateTime.slice(0, 60),
     location: input.location.slice(0, 120),
